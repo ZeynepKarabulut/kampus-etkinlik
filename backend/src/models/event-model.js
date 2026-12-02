@@ -11,7 +11,12 @@ var eventSchema = new mongoose.Schema({
         required: true,
         enum: ["Seminer", "Atölye", "Konferans", "Teknik Gezi"] // Projende kullanılan geçerli kategoriler
     },
-    capacity: { type: Number, required: true }
+    capacity: { type: Number, required: true },
+    owner: { 
+        type: mongoose.Schema.Types.ObjectId, 
+        ref: "User", 
+        required: true 
+    }
 }, {
     timestamps: true,
     toJSON: { getters: true },
