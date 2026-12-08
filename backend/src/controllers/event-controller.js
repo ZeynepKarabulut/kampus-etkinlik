@@ -6,7 +6,7 @@ function notFound(res) {
     return res.status(404).json({ error: { message: "Event not found" } });
 }
 
-const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v"];
+const KORUNAN_ALANLAR = ["_id", "owner", "createdAt", "updatedAt", "__v"];
 
 // Tüm etkinlikleri listele ve filtrele (GET /events)
 export async function listEvents(req, res, next) {
@@ -28,8 +28,8 @@ export async function listEvents(req, res, next) {
 // Yaklaşan etkinlikler (GET /events/upcoming)
 export async function getUpcomingEvents(req, res, next) {
     try {
-        const events = await Event.find({ 
-            date: { $gte: todayStart() } 
+        const events = await Event.find({
+            date: { $gte: todayStart() }
         }).sort({ date: 1 });
         res.json(events);
     } catch (err) {
@@ -48,7 +48,10 @@ export async function addEvent(req, res, next) {
         const newEvent = await Event.create(eventData);
         return res.status(201).json(newEvent);
     } catch (error) {
-        return res.status(400).json({ error: { message: error.message } });
+        if (error.name === "ValidationError") {
+            return res.status(400).json({ error: { message: error.message } });
+        }
+        next(error);
     }
 }
 
@@ -64,41 +67,57 @@ export async function getEvent(req, res, next) {
     }
 }
 
-// 1. Etkinlik Güncelleme (PATCH /events/:id)
+// Etkinlik Güncelleme (PATCH /events/:id)
 export async function updateEvent(req, res, next) {
     try {
+        if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
+
         const event = await Event.findById(req.params.id);
         if (!event) {
-            return res.status(404).json({ error: { message: "Event not found" } });
+            return notFound(res);
         }
 
-        // Sahiplik kontrolü (ObjectId ve String karşılaştırması için .toString() kullanıyoruz)
-        if (event.owner.toString() !== req.user.id) {
+        if (!event.owner || event.owner.toString() !== req.user.id.toString()) {
             return res.status(403).json({ error: { message: "You do not have permission to update this event" } });
         }
 
-        // Güncelleme işlemi (Sprint 9'dan kalan mantıkla, owner alanının değiştirilemediğinden emin olarak)
-        // ... güncelleme kodların ...
+        const updates = { ...(req.body ?? {}) };
+        for (const alan of KORUNAN_ALANLAR) {
+            delete updates[alan];
+        }
+
+        const updatedEvent = await Event.findByIdAndUpdate(
+            req.params.id,
+            updates,
+            { new: true, runValidators: true }
+        );
+
+        return res.status(200).json(updatedEvent);
     } catch (error) {
-        return res.status(400).json({ error: { message: error.message } });
+        if (error.name === "ValidationError") {
+            return res.status(400).json({ error: { message: error.message } });
+        }
+        next(error);
     }
 }
 
-// 2. Etkinlik Silme (DELETE /events/:id)
+// Etkinlik Silme (DELETE /events/:id)
 export async function deleteEvent(req, res, next) {
     try {
+        if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
+
         const event = await Event.findById(req.params.id);
         if (!event) {
-            return res.status(404).json({ error: { message: "Event not found" } });
+            return notFound(res);
         }
 
-        if (event.owner.toString() !== req.user.id) {
+        if (!event.owner || event.owner.toString() !== req.user.id.toString()) {
             return res.status(403).json({ error: { message: "You do not have permission to delete this event" } });
         }
 
         await Event.findByIdAndDelete(req.params.id);
-        return res.status(204).send(); // Başarılı silme durumunda 204 No Content
+        return res.status(204).send();
     } catch (error) {
-        return res.status(400).json({ error: { message: error.message } });
+        next(error);
     }
 }

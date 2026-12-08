@@ -9,7 +9,7 @@ var eventSchema = new mongoose.Schema({
     category: { 
         type: String, 
         required: true,
-        enum: ["Seminer", "Atölye", "Konferans", "Teknik Gezi"] // Projende kullanılan geçerli kategoriler
+        enum: ["Seminer", "Atölye", "Konferans", "Teknik Gezi", "Söyleşi"] // Projende kullanılan geçerli kategoriler
     },
     capacity: { type: Number, required: true },
     owner: { 
