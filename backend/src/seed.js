@@ -12,23 +12,20 @@ const seedDB = async () => {
 
         await User.deleteMany({});
         await Event.deleteMany({});
-        console.log("Eski veriler temizlendi.");
 
-        const hashedPassword = await bcrypt.hash("seedpassword123", 10);
+        const passwordHash = await bcrypt.hash("seedpassword123", 10);
         const seedUser = await User.create({
             name: "Seed User",
             email: "seed@kampus.com",
-            passwordHash: hashedPassword
+            passwordHash
         });
-        console.log("Seed kullanıcısı oluşturuldu, ID:", seedUser._id);
 
-        const eventsWithOwners = seedEvents.map(event => ({
+        const eventsWithOwners = seedEvents.map(({ id, ...event }) => ({
             ...event,
             owner: seedUser._id
         }));
 
-        const data = await Event.insertMany(eventsWithOwners);
-        console.log(`Test verileri MongoDB Atlas veritabanına başarıyla eklendi! Toplam etkinlik: ${data.length}`);
+        await Event.insertMany(eventsWithOwners);
     } catch (err) {
         console.error("Seed hatası:", err);
         exitCode = 1;
