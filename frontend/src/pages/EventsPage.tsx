@@ -1,7 +1,7 @@
 import { useState } from "react";
 import EventFilter from "../components/events/EventFilter";
 import EventList from "../components/events/EventList";
-import { useEvents } from "../context/EventContext";
+import { useEvents } from "../context/EventsContext";
 import type { Category } from "../types/campus-event";
 import { filterByCategory, searchEvents } from "../utils/filter-events";
 

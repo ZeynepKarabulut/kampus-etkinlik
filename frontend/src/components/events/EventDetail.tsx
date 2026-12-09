@@ -1,13 +1,17 @@
 import { Link } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import type { CampusEvent } from "../../types/campus-event";
 import { formatDate } from "../../utils/format-date";
 
 interface EventDetailProps {
   event: CampusEvent;
-  onDelete: () => void;
+  onDelete?: () => void;
 }
 
 export default function EventDetail({ event, onDelete }: EventDetailProps) {
+  const { user } = useAuth();
+  const isOwner = Boolean(user && event.owner === user._id);
+
   return (
     <div className="container">
       <Link
@@ -20,7 +24,7 @@ export default function EventDetail({ event, onDelete }: EventDetailProps) {
           fontWeight: "bold"
         }}
       >
-        ← Tüm Etkinliklere Dön
+        ← Listeye dön
       </Link>
 
       <div className="kart">
@@ -54,18 +58,22 @@ export default function EventDetail({ event, onDelete }: EventDetailProps) {
         <h4 style={{ margin: "16px 0 8px" }}>Etkinlik Açıklaması</h4>
         <p style={{ marginBottom: "20px" }}>{event.description}</p>
 
-        <div className="islemler">
-          <Link to={`/admin/${event.id}/edit`} className="btn btn-edit">
-            Düzenle
-          </Link>
-          <button
-            type="button"
-            onClick={onDelete}
-            className="btn btn-delete"
-          >
-            Sil
-          </button>
-        </div>
+        {isOwner && (
+          <div className="islemler">
+            <Link to={`/admin/${event._id}/edit`} className="btn btn-edit">
+              Bu etkinliği güncelle
+            </Link>
+            {onDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                className="btn btn-delete"
+              >
+                Sil
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

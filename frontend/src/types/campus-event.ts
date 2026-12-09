@@ -1,7 +1,13 @@
 export type Category = "Seminer" | "Atölye" | "Söyleşi" | "Yarışma";
 
+export interface User {
+  _id: string;
+  name: string;
+  email: string;
+}
+
 export interface CampusEvent {
-  id: string;
+  _id: string;
   title: string;
   category: Category;
   date: string;
@@ -9,6 +15,7 @@ export interface CampusEvent {
   location: string;
   capacity: number;
   description: string;
+  owner: string;
   image?: string;
 }
 

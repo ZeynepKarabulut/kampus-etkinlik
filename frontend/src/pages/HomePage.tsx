@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import EventList from "../components/events/EventList";
-import { useEvents } from "../context/EventContext";
+import { useEvents } from "../context/EventsContext";
 
 export default function HomePage() {
   const { events } = useEvents();

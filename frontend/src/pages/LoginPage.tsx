@@ -1,66 +1,105 @@
-import { Link, useNavigate, useParams } from "react-router-dom";
-import EventForm from "../components/forms/EventForm";
-import { useEvents } from "../context/EventContext";
-import type { EventFormData } from "../types/campus-event";
-import { findEventById } from "../utils/filter-events";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
+import { getErrorMessage } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 
-export default function EditEventPage() {
-  const { id } = useParams<{ id: string }>();
-  const { events, updateEvent } = useEvents();
+function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
+export default function LoginPage() {
+  const { login } = useAuth();
   const navigate = useNavigate();
 
-  const event = findEventById(events, id ?? "");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  if (!event) {
-    return (
-      <div className="container" style={{ padding: "40px", textAlign: "center" }}>
-        <h2>Etkinlik Bulunamadı</h2>
-        <p style={{ margin: "20px 0" }}>
-          Düzenlemek istediğiniz etkinlik bulunamadı.
-        </p>
-        <Link to="/admin" className="btn">
-          Yönetime Dön
-        </Link>
-      </div>
-    );
-  }
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError("");
 
-  const initialData: EventFormData = {
-    title: event.title,
-    category: event.category,
-    date: event.date,
-    time: event.time,
-    location: event.location,
-    capacity: String(event.capacity),
-    description: event.description,
-    image: event.image
-  };
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !isValidEmail(trimmedEmail)) {
+      setError("Lütfen geçerli bir e-posta adresi girin.");
+      return;
+    }
 
-  function handleUpdate(data: EventFormData) {
-    updateEvent(event!.id, data);
-    navigate("/admin");
+    if (password.length < 6) {
+      setError("Şifre en az 6 karakter olmalıdır.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await login({ email: trimmedEmail, password });
+      navigate("/admin");
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        if (!err.response) {
+          setError("Sunucuya ulaşılamadı.");
+        } else if (err.response.status === 401) {
+          setError("E-posta ya da şifre hatalı.");
+        } else {
+          setError(getErrorMessage(err));
+        }
+      } else {
+        setError(getErrorMessage(err));
+      }
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
     <div className="container">
-      <Link
-        to="/admin"
-        style={{
-          color: "var(--renk-ana)",
-          textDecoration: "none",
-          display: "inline-block",
-          marginBottom: "16px",
-          fontWeight: "bold"
-        }}
-      >
-        ← Yönetime Dön
-      </Link>
-      <EventForm
-        title="Etkinlik Güncelle"
-        initialData={initialData}
-        submitLabel="Değişiklikleri Kaydet"
-        onSubmit={handleUpdate}
-      />
+      <div className="kart" style={{ maxWidth: "460px", margin: "24px auto" }}>
+        <h2 style={{ marginBottom: "16px" }}>Giriş Yap</h2>
+
+        {error && (
+          <p role="alert" className="hata-metni" style={{ marginBottom: "16px" }}>
+            {error}
+          </p>
+        )}
+
+        <form onSubmit={handleSubmit} className="form" noValidate>
+          <div>
+            <label htmlFor="email">E-posta</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="ornek@ogrenci.edu.tr"
+              disabled={submitting}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="password">Şifre</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Şifreniz"
+              disabled={submitting}
+            />
+          </div>
+
+          <button type="submit" className="btn" disabled={submitting}>
+            {submitting ? "Giriş yapılıyor..." : "Giriş yap"}
+          </button>
+        </form>
+
+        <p style={{ marginTop: "16px", fontSize: "14px" }}>
+          Hesabın yok mu? <Link to="/register">Kayıt ol</Link>
+        </p>
+      </div>
     </div>
   );
 }

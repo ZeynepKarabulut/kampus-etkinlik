@@ -1,139 +1,190 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { getErrorMessage } from "../../api/client";
 import type { EventFormData } from "../../types/campus-event";
-import { validateEvent, type EventFormErrors } from "../../utils/validate-event";
 
 interface EventFormProps {
-  title: string;
-  initialData: EventFormData;
+  initialData?: EventFormData;
   submitLabel?: string;
-  onSubmit: (data: EventFormData) => void;
+  onSubmit: (data: EventFormData) => Promise<void>;
 }
 
+const EMPTY_FORM: EventFormData = {
+  title: "",
+  category: "Seminer",
+  date: "",
+  time: "",
+  location: "",
+  capacity: "",
+  description: ""
+};
+
 export default function EventForm({
-  title,
   initialData,
   submitLabel = "Kaydet",
   onSubmit
 }: EventFormProps) {
-  const [formData, setFormData] = useState<EventFormData>(initialData);
-  const [errors, setErrors] = useState<EventFormErrors>({});
+  const [formData, setFormData] = useState<EventFormData>(
+    initialData ?? EMPTY_FORM
+  );
+  const [error, setError] = useState<string>("");
+  const [submitting, setSubmitting] = useState<boolean>(false);
 
-  useEffect(() => {
-    setFormData(initialData);
-    setErrors({});
-  }, [initialData]);
-
-  function handleChange(
-    e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
-  ) {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+  function handleChange(field: keyof EventFormData, value: string) {
+    setFormData((prev) => ({ ...prev, [field]: value }));
   }
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    const validationErrors = validateEvent(formData);
-    setErrors(validationErrors);
-    if (Object.keys(validationErrors).length === 0) {
-      onSubmit(formData);
+    setError("");
+
+    if (!formData.title.trim()) {
+      setError("Lütfen etkinlik başlığını girin.");
+      return;
+    }
+
+    if (!formData.category.trim()) {
+      setError("Lütfen bir kategori seçin.");
+      return;
+    }
+
+    if (!formData.date.trim()) {
+      setError("Lütfen tarih seçin.");
+      return;
+    }
+
+    if (!formData.time.trim()) {
+      setError("Lütfen saat girin.");
+      return;
+    }
+
+    if (!formData.location.trim()) {
+      setError("Lütfen etkinlik yerini girin.");
+      return;
+    }
+
+    const capacityNum = Number(formData.capacity);
+    if (!formData.capacity || Number.isNaN(capacityNum) || capacityNum <= 0) {
+      setError("Lütfen geçerli bir kontenjan (0'dan büyük sayı) girin.");
+      return;
+    }
+
+    if (!formData.description.trim()) {
+      setError("Lütfen etkinlik açıklamasını girin.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        ...formData,
+        capacity: String(capacityNum)
+      });
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSubmitting(false);
     }
   }
 
   return (
-    <form className="form" onSubmit={handleSubmit} noValidate>
-      <h2>{title}</h2>
-
-      <label htmlFor="title">Etkinlik Adı *</label>
-      <input
-        id="title"
-        name="title"
-        type="text"
-        maxLength={80}
-        placeholder="Örn. Kariyer Günleri 2026"
-        value={formData.title}
-        onChange={handleChange}
-        aria-invalid={errors.title ? "true" : undefined}
-      />
-      {errors.title && <span className="hata-metni">{errors.title}</span>}
-
-      <label htmlFor="category">Kategori *</label>
-      <select
-        id="category"
-        name="category"
-        value={formData.category}
-        onChange={handleChange}
-        aria-invalid={errors.category ? "true" : undefined}
-      >
-        <option value="">Seçiniz</option>
-        <option value="Seminer">Seminer</option>
-        <option value="Atölye">Atölye</option>
-        <option value="Söyleşi">Söyleşi</option>
-        <option value="Yarışma">Yarışma</option>
-      </select>
-      {errors.category && <span className="hata-metni">{errors.category}</span>}
-
-      <label htmlFor="date">Tarih *</label>
-      <input
-        id="date"
-        name="date"
-        type="date"
-        value={formData.date}
-        onChange={handleChange}
-        aria-invalid={errors.date ? "true" : undefined}
-      />
-      {errors.date && <span className="hata-metni">{errors.date}</span>}
-
-      <label htmlFor="time">Saat *</label>
-      <input
-        id="time"
-        name="time"
-        type="time"
-        value={formData.time}
-        onChange={handleChange}
-        aria-invalid={errors.time ? "true" : undefined}
-      />
-      {errors.time && <span className="hata-metni">{errors.time}</span>}
-
-      <label htmlFor="location">Yer *</label>
-      <input
-        id="location"
-        name="location"
-        type="text"
-        placeholder="Örn. A Blok Konferans Salonu"
-        value={formData.location}
-        onChange={handleChange}
-        aria-invalid={errors.location ? "true" : undefined}
-      />
-      {errors.location && <span className="hata-metni">{errors.location}</span>}
-
-      <label htmlFor="capacity">Kontenjan</label>
-      <input
-        id="capacity"
-        name="capacity"
-        type="number"
-        min={1}
-        max={1000}
-        value={formData.capacity}
-        onChange={handleChange}
-        aria-invalid={errors.capacity ? "true" : undefined}
-      />
-      {errors.capacity && <span className="hata-metni">{errors.capacity}</span>}
-
-      <label htmlFor="description">Açıklama *</label>
-      <textarea
-        id="description"
-        name="description"
-        rows={5}
-        value={formData.description}
-        onChange={handleChange}
-        aria-invalid={errors.description ? "true" : undefined}
-      />
-      {errors.description && (
-        <span className="hata-metni">{errors.description}</span>
+    <form onSubmit={handleSubmit} className="form" noValidate>
+      {error && (
+        <p role="alert" className="hata-metni" style={{ marginBottom: "16px" }}>
+          {error}
+        </p>
       )}
 
-      <button type="submit" className="btn">
-        {submitLabel}
+      <div>
+        <label htmlFor="title">Etkinlik Adı</label>
+        <input
+          id="title"
+          name="title"
+          type="text"
+          value={formData.title}
+          onChange={(e) => handleChange("title", e.target.value)}
+          disabled={submitting}
+        />
+      </div>
+
+      <div>
+        <label htmlFor="category">Kategori</label>
+        <select
+          id="category"
+          name="category"
+          value={formData.category}
+          onChange={(e) => handleChange("category", e.target.value)}
+          disabled={submitting}
+        >
+          <option value="Seminer">Seminer</option>
+          <option value="Atölye">Atölye</option>
+          <option value="Söyleşi">Söyleşi</option>
+          <option value="Yarışma">Yarışma</option>
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="date">Tarih</label>
+        <input
+          id="date"
+          name="date"
+          type="date"
+          value={formData.date}
+          onChange={(e) => handleChange("date", e.target.value)}
+          disabled={submitting}
+        />
+      </div>
+
+      <div>
+        <label htmlFor="time">Saat</label>
+        <input
+          id="time"
+          name="time"
+          type="time"
+          value={formData.time}
+          onChange={(e) => handleChange("time", e.target.value)}
+          disabled={submitting}
+        />
+      </div>
+
+      <div>
+        <label htmlFor="location">Yer</label>
+        <input
+          id="location"
+          name="location"
+          type="text"
+          value={formData.location}
+          onChange={(e) => handleChange("location", e.target.value)}
+          disabled={submitting}
+        />
+      </div>
+
+      <div>
+        <label htmlFor="capacity">Kontenjan</label>
+        <input
+          id="capacity"
+          name="capacity"
+          type="number"
+          min={1}
+          value={formData.capacity}
+          onChange={(e) => handleChange("capacity", e.target.value)}
+          disabled={submitting}
+        />
+      </div>
+
+      <div>
+        <label htmlFor="description">Açıklama</label>
+        <textarea
+          id="description"
+          name="description"
+          rows={4}
+          value={formData.description}
+          onChange={(e) => handleChange("description", e.target.value)}
+          disabled={submitting}
+        />
+      </div>
+
+      <button type="submit" className="btn" disabled={submitting}>
+        {submitting ? "Gönderiliyor..." : submitLabel}
       </button>
     </form>
   );

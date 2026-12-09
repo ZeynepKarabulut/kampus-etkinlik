@@ -1,52 +1,62 @@
-import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Footer from "./components/layout/Footer";
+import Header from "./components/layout/Header";
+import AddEventPage from "./pages/AddEventPage";
+import AdminPage from "./pages/AdminPage";
+import EditEventPage from "./pages/EditEventPage";
+import EventDetailPage from "./pages/EventDetailPage";
+import EventsPage from "./pages/EventsPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import HomePage from "./pages/HomePage";
+import LoginPage from "./pages/LoginPage";
+import NotFoundPage from "./pages/NotFoundPage";
+import RegisterPage from "./pages/RegisterPage";
 
-export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState("");
-  const [error, setError] = useState("");
-  const [sent, setSent] = useState("");
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!email.includes("@")) {
-      setError("Geçerli bir e-posta girin.");
-      setSent("");
-    } else {
-      setError("");
-      setSent(`Bağlantı ${email} adresine gönderildi (demo).`);
-    }
-  };
-
+export default function App() {
   return (
-    <div className="container">
-      <div className="kart" style={{ maxWidth: "500px", margin: "20px auto" }}>
-        <h2 style={{ marginBottom: "12px" }}>Şifremi Unuttum</h2>
-        <p style={{ marginBottom: "16px" }}>
-          Kayıtlı e-posta adresinizi yazın, şifre yenileme bağlantısı gönderelim.
-        </p>
-        <form className="form" onSubmit={handleSubmit} noValidate>
-          <label htmlFor="forgot-email">E-posta</label>
-          <input
-            id="forgot-email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="ornek@ogrenci.edu.tr"
-            aria-invalid={error ? "true" : undefined}
+    <div className="app-kabuk">
+      <Header />
+
+      <main className="ana-icerik">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/events" element={<EventsPage />} />
+          <Route path="/events/:id" element={<EventDetailPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute>
+                <AdminPage />
+              </ProtectedRoute>
+            }
           />
-          {error && <span className="hata-metni">{error}</span>}
+          <Route
+            path="/admin/new"
+            element={
+              <ProtectedRoute>
+                <AddEventPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/:id/edit"
+            element={
+              <ProtectedRoute>
+                <EditEventPage />
+              </ProtectedRoute>
+            }
+          />
 
-          <button type="submit" className="btn">
-            Bağlantı gönder
-          </button>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </main>
 
-          {sent && <div className="bilgi-mesaj">{sent}</div>}
-
-          <div style={{ marginTop: "12px", textAlign: "center", fontSize: "14px" }}>
-            <Link to="/login">← Girişe dön</Link>
-          </div>
-        </form>
-      </div>
+      <Footer />
     </div>
   );
 }
