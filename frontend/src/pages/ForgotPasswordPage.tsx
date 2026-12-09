@@ -1,54 +1,51 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState('');
-  const [error, setError] = useState('');
-  const [sent, setSent] = useState('');
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const found = email.includes('@');
-    if (!found) {
-      setError('Geçerli bir e-posta girin.');
-      setSent('');
+    if (!email.includes("@")) {
+      setError("Geçerli bir e-posta girin.");
+      setSent("");
     } else {
-      setError('');
+      setError("");
       setSent(`Bağlantı ${email} adresine gönderildi (demo).`);
     }
   };
 
   return (
     <div className="container">
-      <h2>Şifremi Unuttum</h2>
-      <p>Kayıtlı e-posta adresinizi yazın, şifre yenileme bağlantısı gönderelim.</p>
+      <div className="kart" style={{ maxWidth: "500px", margin: "20px auto" }}>
+        <h2 style={{ marginBottom: "12px" }}>Şifremi Unuttum</h2>
+        <p style={{ marginBottom: "16px" }}>
+          Kayıtlı e-posta adresinizi yazın, şifre yenileme bağlantısı gönderelim.
+        </p>
+        <form className="form" onSubmit={handleSubmit} noValidate>
+          <label htmlFor="forgot-email">E-posta</label>
+          <input
+            id="forgot-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="ornek@ogrenci.edu.tr"
+            aria-invalid={error ? "true" : undefined}
+          />
+          {error && <span className="hata-metni">{error}</span>}
 
-      <div className="card" style={{ maxWidth: '500px', margin: '20px auto' }}>
-        <form onSubmit={handleSubmit} noValidate>
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>E-posta</label>
-            <input 
-              type="email" 
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="ornek@ogrenci.edu.tr" 
-              style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
-            />
-            {error && <p style={{ color: '#dc2626', fontSize: '13px', marginTop: '4px' }}>{error}</p>}
+          <button type="submit" className="btn">
+            Bağlantı gönder
+          </button>
+
+          {sent && <div className="bilgi-mesaj">{sent}</div>}
+
+          <div style={{ marginTop: "12px", textAlign: "center", fontSize: "14px" }}>
+            <Link to="/login">← Girişe dön</Link>
           </div>
-
-          <button type="submit" style={{ width: '100%', padding: '10px' }}>Bağlantı gönder</button>
         </form>
-
-        {sent && (
-          <p style={{ marginTop: '15px', padding: '10px', background: '#ecfdf5', color: '#065f46', borderRadius: '4px', fontSize: '14px' }}>
-            {sent}
-          </p>
-        )}
-
-        <div style={{ marginTop: '15px', textAlign: 'center', fontSize: '14px' }}>
-          <Link to="/login" style={{ color: '#2563eb', textDecoration: 'none' }}>Girişe dön</Link>
-        </div>
       </div>
     </div>
   );

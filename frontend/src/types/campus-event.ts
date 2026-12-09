@@ -20,4 +20,5 @@ export interface EventFormData {
   location: string;
   capacity: string;
   description: string;
+  image?: string;
 }

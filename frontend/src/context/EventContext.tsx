@@ -1,35 +1,38 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import type { CampusEvent, EventFormData } from '../types/campus-event';
-import { events as initialEvents } from '../data/events';
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { events as initialEvents } from "../data/events";
+import type {
+  CampusEvent,
+  Category,
+  EventFormData
+} from "../types/campus-event";
 
-interface EventsContextValue {
+interface EventContextValue {
   events: CampusEvent[];
   addEvent: (data: EventFormData) => void;
   updateEvent: (id: string, data: EventFormData) => void;
   deleteEvent: (id: string) => void;
 }
 
-const EventsContext = createContext<EventsContextValue | null>(null);
+const EventContext = createContext<EventContextValue | null>(null);
 
-export function EventsProvider({ children }: { children: ReactNode }) {
+export function EventProvider({ children }: { children: ReactNode }) {
   const [events, setEvents] = useState<CampusEvent[]>(initialEvents);
 
-  // Yeni etkinlik ekleme
   function addEvent(data: EventFormData) {
     const newEvent: CampusEvent = {
       id: `event-${Date.now()}`,
       title: data.title.trim(),
-      category: data.category as any,
+      category: data.category as Category,
       date: data.date,
       time: data.time,
-      location: data.location,
+      location: data.location.trim(),
       capacity: Number(data.capacity),
-      description: data.description,
+      description: data.description.trim(),
+      ...(data.image ? { image: data.image } : {})
     };
     setEvents((prev) => [...prev, newEvent]);
   }
 
-  // Etkinlik güncelleme
   function updateEvent(id: string, data: EventFormData) {
     setEvents((prev) =>
       prev.map((e) =>
@@ -37,34 +40,35 @@ export function EventsProvider({ children }: { children: ReactNode }) {
           ? {
               ...e,
               title: data.title.trim(),
-              category: data.category as any,
+              category: data.category as Category,
               date: data.date,
               time: data.time,
-              location: data.location,
+              location: data.location.trim(),
               capacity: Number(data.capacity),
-              description: data.description,
+              description: data.description.trim()
             }
           : e
       )
     );
   }
 
-  // Etkinlik silme
   function deleteEvent(id: string) {
     setEvents((prev) => prev.filter((e) => e.id !== id));
   }
 
   return (
-    <EventsContext.Provider value={{ events, addEvent, updateEvent, deleteEvent }}>
+    <EventContext.Provider
+      value={{ events, addEvent, updateEvent, deleteEvent }}
+    >
       {children}
-    </EventsContext.Provider>
+    </EventContext.Provider>
   );
 }
 
 export function useEvents() {
-  const value = useContext(EventsContext);
+  const value = useContext(EventContext);
   if (!value) {
-    throw new Error('EventsProvider bulunamadı!');
+    throw new Error("EventProvider bulunamadı!");
   }
   return value;
 }

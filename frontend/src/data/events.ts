@@ -27,9 +27,9 @@ export const events: CampusEvent[] = [
     title: "Siber Güvenlik Söyleşisi",
     category: "Söyleşi",
     date: "2026-10-27",
-    time: "13:00",
+    time: "13:30",
     location: "B Blok Amfi 1",
-    capacity: 50,
+    capacity: 80,
     description: "Sektörden bir uzmanla güvenlik kariyeri üzerine sohbet."
   },
   {
@@ -59,7 +59,7 @@ export const events: CampusEvent[] = [
     date: "2026-11-18",
     time: "14:30",
     location: "A Blok Amfi 2",
-    capacity: 80,
+    capacity: 90,
     description: "Genç girişimcilerle buluşma ve deneyim paylaşımı."
   }
 ];

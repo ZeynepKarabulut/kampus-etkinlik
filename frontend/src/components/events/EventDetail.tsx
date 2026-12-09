@@ -1,53 +1,70 @@
-import { Link } from 'react-router-dom';
-import type { CampusEvent } from '../../types/campus-event';
+import { Link } from "react-router-dom";
+import type { CampusEvent } from "../../types/campus-event";
+import { formatDate } from "../../utils/format-date";
 
 interface EventDetailProps {
   event: CampusEvent;
+  onDelete: () => void;
 }
 
-export default function EventDetail({ event }: EventDetailProps) {
+export default function EventDetail({ event, onDelete }: EventDetailProps) {
   return (
-    <div>
-      <div style={{ marginBottom: '15px' }}>
-        <Link to="/events" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: '500', fontSize: '14px' }}>
-          ← Tüm Etkinliklere Dön
-        </Link>
-      </div>
+    <div className="container">
+      <Link
+        to="/events"
+        style={{
+          color: "var(--renk-ana)",
+          textDecoration: "none",
+          display: "inline-block",
+          marginBottom: "16px",
+          fontWeight: "bold"
+        }}
+      >
+        ← Tüm Etkinliklere Dön
+      </Link>
 
-      <div className="card" style={{ maxWidth: '800px' }}>
-        <h2 style={{ marginBottom: '20px', fontSize: '24px', color: '#1e293b' }}>{event.title}</h2>
+      <div className="kart">
+        <h2 style={{ marginBottom: "16px" }}>{event.title}</h2>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px', fontSize: '14px' }}>
-          <div>
-            <p style={{ color: '#64748b', marginBottom: '4px' }}>Kategori</p>
-            <p style={{ fontWeight: '600', color: '#334155' }}>{event.category}</p>
-          </div>
-          <div>
-            <p style={{ color: '#64748b', marginBottom: '4px' }}>Tarih ve Saat</p>
-            <p style={{ fontWeight: '600', color: '#334155' }}>{event.date}</p>
-          </div>
-          <div>
-            <p style={{ color: '#64748b', marginBottom: '4px' }}>Yer</p>
-            <p style={{ fontWeight: '600', color: '#334155' }}>{event.location}</p>
-          </div>
-          <div>
-            <p style={{ color: '#64748b', marginBottom: '4px' }}>Kontenjan</p>
-            <p style={{ fontWeight: '600', color: '#334155' }}>{event.capacity} kişi</p>
-          </div>
+        {event.image && (
+          <figure style={{ marginBottom: "16px" }}>
+            <img
+              src={event.image}
+              alt={`${event.title} afişi`}
+              style={{ maxWidth: "100%", height: "auto", borderRadius: "8px" }}
+            />
+          </figure>
+        )}
+
+        <div className="kunye">
+          <p>
+            <strong>Kategori:</strong> {event.category}
+          </p>
+          <p>
+            <strong>Tarih ve Saat:</strong> {formatDate(event.date)}, {event.time}
+          </p>
+          <p>
+            <strong>Yer:</strong> {event.location}
+          </p>
+          <p>
+            <strong>Kontenjan:</strong> {event.capacity} kişi
+          </p>
         </div>
 
-        <div style={{ marginBottom: '24px', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
-          <p style={{ color: '#64748b', marginBottom: '6px', fontSize: '14px' }}>Etkinlik Açıklaması</p>
-          <p style={{ color: '#334155', fontSize: '15px' }}>{event.description}</p>
-        </div>
+        <h4 style={{ margin: "16px 0 8px" }}>Etkinlik Açıklaması</h4>
+        <p style={{ marginBottom: "20px" }}>{event.description}</p>
 
-        <div style={{ display: 'flex', gap: '10px', borderTop: '1px solid #e2e8f0', paddingTop: '20px' }}>
-          <Link to={`/admin/${event.id}/edit`} className="btn btn-edit" style={{ background: '#d97706', padding: '8px 16px', borderRadius: '4px', color: '#fff', textDecoration: 'none', fontWeight: '500' }}>
+        <div className="islemler">
+          <Link to={`/admin/${event.id}/edit`} className="btn btn-edit">
             Düzenle
           </Link>
-          <Link to="/admin" className="btn btn-delete" style={{ background: '#dc2626', padding: '8px 16px', borderRadius: '4px', color: '#fff', textDecoration: 'none', fontWeight: '500' }}>
+          <button
+            type="button"
+            onClick={onDelete}
+            className="btn btn-delete"
+          >
             Sil
-          </Link>
+          </button>
         </div>
       </div>
     </div>

@@ -3,8 +3,8 @@ import type { Category } from "../../types/campus-event";
 interface EventFilterProps {
   searchText: string;
   category: Category | "";
-  onSearchChange: (text: string) => void;
-  onCategoryChange: (cat: Category | "") => void;
+  onSearchChange: (value: string) => void;
+  onCategoryChange: (value: Category | "") => void;
 }
 
 export default function EventFilter({
@@ -14,25 +14,34 @@ export default function EventFilter({
   onCategoryChange
 }: EventFilterProps) {
   return (
-    <div className="filtreler">
-      <input
-        type="search"
-        id="arama"
-        placeholder="Örn. atölye, kariyer"
-        value={searchText}
-        onChange={(e) => onSearchChange(e.target.value)}
-      />
-      <select
-        id="kategori-filtre"
-        value={category}
-        onChange={(e) => onCategoryChange(e.target.value as Category | "")}
-      >
-        <option value="">Tümü</option>
-        <option value="Seminer">Seminer</option>
-        <option value="Atölye">Atölye</option>
-        <option value="Söyleşi">Söyleşi</option>
-        <option value="Yarışma">Yarışma</option>
-      </select>
-    </div>
+    <section className="filtreler">
+      <div style={{ flex: 1 }}>
+        <label htmlFor="etkinlik-arama">Etkinlik ara</label>
+        <input
+          id="etkinlik-arama"
+          type="search"
+          value={searchText}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="Etkinlik adı veya açıklaması"
+        />
+      </div>
+
+      <div style={{ minWidth: "200px" }}>
+        <label htmlFor="etkinlik-kategori">Kategori</label>
+        <select
+          id="etkinlik-kategori"
+          value={category}
+          onChange={(event) =>
+            onCategoryChange(event.target.value as Category | "")
+          }
+        >
+          <option value="">Tüm kategoriler</option>
+          <option value="Seminer">Seminer</option>
+          <option value="Atölye">Atölye</option>
+          <option value="Söyleşi">Söyleşi</option>
+          <option value="Yarışma">Yarışma</option>
+        </select>
+      </div>
+    </section>
   );
 }
