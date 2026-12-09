@@ -6,7 +6,19 @@ function notFound(res) {
     return res.status(404).json({ error: { message: "Event not found" } });
 }
 
+function getUserId(req) {
+    return req.user?.id ?? req.user?._id;
+}
+
 const KORUNAN_ALANLAR = ["_id", "owner", "createdAt", "updatedAt", "__v"];
+
+function sanitizeBody(body) {
+    const clean = { ...(body ?? {}) };
+    for (const alan of KORUNAN_ALANLAR) {
+        delete clean[alan];
+    }
+    return clean;
+}
 
 // Tüm etkinlikleri listele ve filtrele (GET /events)
 export async function listEvents(req, res, next) {
@@ -19,9 +31,9 @@ export async function listEvents(req, res, next) {
             filter.title = { $regex: guvenli, $options: "i" };
         }
         const events = await Event.find(filter).sort({ date: 1 });
-        res.json(events);
+        return res.json(events);
     } catch (err) {
-        next(err);
+        return next(err);
     }
 }
 
@@ -31,27 +43,32 @@ export async function getUpcomingEvents(req, res, next) {
         const events = await Event.find({
             date: { $gte: todayStart() }
         }).sort({ date: 1 });
-        res.json(events);
+        return res.json(events);
     } catch (err) {
-        next(err);
+        return next(err);
     }
 }
 
 // Yeni etkinlik ekle (POST /events)
 export async function addEvent(req, res, next) {
     try {
+        const userId = getUserId(req);
+        if (!userId) {
+            return res.status(401).json({ error: { message: "Unauthorized" } });
+        }
+
         const eventData = {
-            ...req.body,
-            owner: req.user.id
+            ...sanitizeBody(req.body),
+            owner: userId
         };
 
         const newEvent = await Event.create(eventData);
         return res.status(201).json(newEvent);
     } catch (error) {
-        if (error.name === "ValidationError") {
+        if (error.name === "ValidationError" || error.name === "CastError") {
             return res.status(400).json({ error: { message: error.message } });
         }
-        next(error);
+        return next(error);
     }
 }
 
@@ -61,9 +78,9 @@ export async function getEvent(req, res, next) {
         if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
         const event = await Event.findById(req.params.id).exec();
         if (!event) return notFound(res);
-        res.json(event);
+        return res.json(event);
     } catch (error) {
-        next(error);
+        return next(error);
     }
 }
 
@@ -72,32 +89,32 @@ export async function updateEvent(req, res, next) {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
 
+        const userId = getUserId(req);
+        if (!userId) {
+            return res.status(401).json({ error: { message: "Unauthorized" } });
+        }
+
         const event = await Event.findById(req.params.id);
         if (!event) {
             return notFound(res);
         }
 
-        if (!event.owner || event.owner.toString() !== req.user.id.toString()) {
-            return res.status(403).json({ error: { message: "You do not have permission to update this event" } });
+        if (!event.owner || event.owner.toString() !== userId.toString()) {
+            return res.status(403).json({
+                error: { message: "You do not have permission to update this event" }
+            });
         }
 
-        const updates = { ...(req.body ?? {}) };
-        for (const alan of KORUNAN_ALANLAR) {
-            delete updates[alan];
-        }
+        const updates = sanitizeBody(req.body);
+        Object.assign(event, updates);
+        await event.save();
 
-        const updatedEvent = await Event.findByIdAndUpdate(
-            req.params.id,
-            updates,
-            { new: true, runValidators: true }
-        );
-
-        return res.status(200).json(updatedEvent);
+        return res.status(200).json(event);
     } catch (error) {
-        if (error.name === "ValidationError") {
+        if (error.name === "ValidationError" || error.name === "CastError") {
             return res.status(400).json({ error: { message: error.message } });
         }
-        next(error);
+        return next(error);
     }
 }
 
@@ -106,18 +123,25 @@ export async function deleteEvent(req, res, next) {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
 
+        const userId = getUserId(req);
+        if (!userId) {
+            return res.status(401).json({ error: { message: "Unauthorized" } });
+        }
+
         const event = await Event.findById(req.params.id);
         if (!event) {
             return notFound(res);
         }
 
-        if (!event.owner || event.owner.toString() !== req.user.id.toString()) {
-            return res.status(403).json({ error: { message: "You do not have permission to delete this event" } });
+        if (!event.owner || event.owner.toString() !== userId.toString()) {
+            return res.status(403).json({
+                error: { message: "You do not have permission to delete this event" }
+            });
         }
 
-        await Event.findByIdAndDelete(req.params.id);
+        await event.deleteOne();
         return res.status(204).send();
     } catch (error) {
-        next(error);
+        return next(error);
     }
 }

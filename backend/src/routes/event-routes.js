@@ -5,7 +5,7 @@ import {
     getEvent,
     addEvent,
     updateEvent,
-    deleteEvent
+    deleteEvent,
 } from "../controllers/event-controller.js";
 import { verifyAuth } from "../middleware/auth.js"; // Auth middleware'ini içeri aktarıyoruz
 

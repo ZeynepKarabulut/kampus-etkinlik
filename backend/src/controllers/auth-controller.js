@@ -2,17 +2,28 @@ import User from "../models/user-model.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
+function getJwtSecret() {
+    if (!process.env.JWT_SECRET) {
+        throw new Error("JWT_SECRET environment variable is required");
+    }
+    return process.env.JWT_SECRET;
+}
+
 // 1. Kayıt Ol (POST /auth/register)
 export async function register(req, res, next) {
     try {
         const { name, email, password } = req.body ?? {};
 
         if (!name?.trim() || !email?.trim() || !password) {
-            return res.status(400).json({ error: { message: "Name, email and password are required" } });
+            return res.status(400).json({
+                error: { message: "Name, email and password are required" }
+            });
         }
 
-        if (password.length < 6) {
-            return res.status(400).json({ error: { message: "Password must be at least 6 characters long" } });
+        if (typeof password !== "string" || password.length < 6) {
+            return res.status(400).json({
+                error: { message: "Password must be at least 6 characters long" }
+            });
         }
 
         const normalizedEmail = email.trim().toLowerCase();
@@ -20,7 +31,9 @@ export async function register(req, res, next) {
         // Bu e-posta ile kayıtlı kullanıcı var mı? -> 409 Conflict
         const existingUser = await User.findOne({ email: normalizedEmail });
         if (existingUser) {
-            return res.status(409).json({ error: { message: "Email already in use" } });
+            return res.status(409).json({
+                error: { message: "Email already in use" }
+            });
         }
 
         const saltRounds = 10;
@@ -32,12 +45,14 @@ export async function register(req, res, next) {
             passwordHash
         });
 
-        return res.status(201).json(newUser);
+        return res.status(201).json({ user: newUser });
     } catch (err) {
         if (err.code === 11000) {
-            return res.status(409).json({ error: { message: "Email already exists" } });
+            return res.status(409).json({
+                error: { message: "Email already exists" }
+            });
         }
-        next(err);
+        return next(err);
     }
 }
 
@@ -46,35 +61,41 @@ export async function login(req, res, next) {
     try {
         const { email, password } = req.body ?? {};
 
-        if (!email?.trim() || !password) {
-            return res.status(400).json({ error: { message: "Email and password are required" } });
+        if (!email?.trim() || typeof password !== "string" || !password) {
+            return res.status(400).json({
+                error: { message: "Email and password are required" }
+            });
         }
 
-        const user = await User.findOne({ email: email.trim().toLowerCase() });
+        const normalizedEmail = email.trim().toLowerCase();
+        const user = await User.findOne({ email: normalizedEmail });
 
-        if (!user) {
-            return res.status(401).json({ error: { message: "Invalid email or password" } });
+        const isMatch = user
+            ? await bcrypt.compare(password, user.passwordHash)
+            : false;
+
+        if (!user || !isMatch) {
+            return res.status(401).json({
+                error: { message: "Invalid email or password" }
+            });
         }
 
-        const isMatch = await bcrypt.compare(password, user.passwordHash);
-        if (!isMatch) {
-            return res.status(401).json({ error: { message: "Invalid email or password" } });
-        }
-
+        const secret = getJwtSecret();
         const payload = { sub: user._id };
-        const token = jwt.sign(payload, process.env.JWT_SECRET, {
+        const token = jwt.sign(payload, secret, {
             expiresIn: process.env.JWT_EXPIRES_IN || "1h"
         });
 
         return res.status(200).json({
             token,
             user: {
+                id: user._id,
                 _id: user._id,
                 name: user.name,
                 email: user.email
             }
         });
     } catch (err) {
-        next(err);
+        return next(err);
     }
 }
